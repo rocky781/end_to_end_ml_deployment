@@ -1,0 +1,35 @@
+# DVC Pipeline for Kidney Disease Classification Project
+
+stages:
+  data_ingestion:
+    cmd: python main.py
+    deps:
+      - src/cnn_classifier/components/data_ingestion.py
+      - src/cnn_classifier/config/__init__.py
+      - config/config.yaml
+    params:
+      - DATA_CONFIG
+    outs:
+      - artifacts/data_ingestion
+
+  model_training:
+    cmd: python main.py
+    deps:
+      - src/cnn_classifier/components/model_trainer.py
+      - src/cnn_classifier/pipeline/training_pipeline.py
+      - config/params.yaml
+    params:
+      - MODEL_PARAMETERS
+      - TRAINING
+    outs:
+      - model/kidney_disease_model.h5
+
+  evaluation:
+    cmd: python -c "from src.cnn_classifier.components.model_evaluation import ModelEvaluation; from src.cnn_classifier.config import ConfigManager; cm = ConfigManager(); e = ModelEvaluation(prediction_config=cm.get_prediction_config()); e.load_model()"
+    deps:
+      - src/cnn_classifier/components/model_evaluation.py
+      - model/kidney_disease_model.h5
+
+metrics:
+  - scores.json:
+      cache: false
